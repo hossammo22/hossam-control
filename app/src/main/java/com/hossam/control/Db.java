@@ -74,8 +74,21 @@ public final class Db {
     private static JSONObject index;
     private static final Map<String, JSONObject> cache = new HashMap<>();
 
+    /**
+     * The repo stores *.json.gz; the Android build un-gzips them and drops the
+     * ".gz", so try the plain name first and fall back to the gzip file.
+     */
     static String readGz(Context c, String path) throws Exception {
-        try (InputStream in = new GZIPInputStream(c.getAssets().open(path), 65536)) {
+        String plain = path.endsWith(".gz") ? path.substring(0, path.length() - 3) : path;
+        try {
+            return readAll(c.getAssets().open(plain));
+        } catch (java.io.IOException notPlain) {
+            return readAll(new GZIPInputStream(c.getAssets().open(path), 65536));
+        }
+    }
+
+    private static String readAll(InputStream src) throws Exception {
+        try (InputStream in = src) {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] buf = new byte[65536];
             int n;
